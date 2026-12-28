@@ -12,16 +12,30 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform and build tools
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      # GitHub's Ubuntu runners already include the Android SDK. The setup-android action is not
+      # used: its default settings try to install the legacy "tools" package, which no longer
+      # exists, and that fails the job before any project step runs.
+      - name: Install Android SDK packages
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          echo "Android SDK root: $SDK_ROOT"
+          if [ ! -x "$SDKM" ]; then
+            echo "::error::sdkmanager was not found at $SDKM"
+            ls "$SDK_ROOT/cmdline-tools" || true
+            exit 1
+          fi
+          "$SDKM" --version || true
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0"
+          # Tell Gradle where the SDK is, independent of environment variables.
+          echo "sdk.dir=$SDK_ROOT" > local.properties
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
