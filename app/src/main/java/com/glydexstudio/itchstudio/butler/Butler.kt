@@ -8,15 +8,19 @@ import java.util.concurrent.TimeUnit
 
 class ButlerException(message: String) : Exception(message)
 
+
 /**
- * Runs the Butler command-line tool. The CI build places the linux-arm64 binary at
- * jniLibs/arm64-v8a/libbutler.so, and Android installs it into the native library directory.
- * Android only lets an app execute files from that directory (not from its data folders), which
- * is why the binary lives there.
+ * Runs the Butler command-line tool compiled for Android ARM64.
  *
- * The API key goes in the BUTLER_API_KEY environment variable. It never appears in the argument
- * list, so it is not visible to other processes.
+ * The CI build places the executable at:
+ * jniLibs/arm64-v8a/libbutler.so
+ *
+ * Android extracts it into the application's native library directory.
+ *
+ * The API key is passed through BUTLER_API_KEY environment variable.
+ * It is never included in the process argument list.
  */
+
 object Butler {
 
     private const val BINARY = "libbutler.so"
