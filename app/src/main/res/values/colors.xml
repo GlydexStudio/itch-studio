@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_graphite">#FF0F0F14</color>
+    <color name="surface">#FF16161E</color>
+    <color name="surface_raised">#FF1F1F29</color>
+    <color name="glass_top">#E62A2A38</color>
+    <color name="glass_bottom">#E6191921</color>
+    <color name="glass_stroke">#33FFFFFF</color>
+    <color name="violet">#FF8B7CFF</color>
+    <color name="blue">#FF5AA9FF</color>
+    <color name="text_primary">#FFEDEDF4</color>
+    <color name="text_secondary">#FF9B9BAD</color>
+</resources>

@@ -1,0 +1,11 @@
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.jks
+*.keystore
+# Butler is downloaded by the CI workflow, not stored in the repository.
+app/src/main/jniLibs/
