@@ -119,8 +119,8 @@ class ProjectDetailActivity : AppCompatActivity() {
                 this,
                 url,
                 "Theme editor",
-                "Look for Edit Theme in the page's top menu. It appears only while you are signed in. " +
-                    "Save inside itch.io's editor; this app does not save for you."
+                "Use Open Edit Theme above the page. It opens itch.io's own editor when this account " +
+                    "is allowed to edit the project. Save inside itch.io; this app does not save for you."
             )
         )
     }

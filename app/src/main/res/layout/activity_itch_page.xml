@@ -28,6 +28,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/themeEditorButton"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Open Edit Theme" />
+
         <TextView
             android:id="@+id/noticeText"
             style="@style/ItchStudio.Value"

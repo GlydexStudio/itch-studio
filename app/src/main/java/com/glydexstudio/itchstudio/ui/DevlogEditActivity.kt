@@ -194,7 +194,8 @@ class DevlogEditActivity : AppCompatActivity() {
                 this,
                 DASHBOARD_URL,
                 "itch.io dashboard",
-                "Open Devlogs, choose Write a new post, then paste the copied title and text."
+                "Open Devlogs, choose Write a new post, then paste the copied title and text.",
+                themeEditorEnabled = false
             )
         )
     }

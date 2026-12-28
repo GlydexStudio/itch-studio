@@ -38,17 +38,26 @@ class ItchPageActivity : AppCompatActivity() {
         private const val EXTRA_URL = "url"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_HINT = "hint"
+        private const val EXTRA_THEME_EDITOR = "theme_editor_enabled"
         private const val STATE_DESKTOP = "desktop_layout"
 
-        fun createIntent(context: Context, url: String, title: String, hint: String): Intent =
+        fun createIntent(
+            context: Context,
+            url: String,
+            title: String,
+            hint: String,
+            themeEditorEnabled: Boolean = true
+        ): Intent =
             Intent(context, ItchPageActivity::class.java)
                 .putExtra(EXTRA_URL, url)
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_HINT, hint)
+                .putExtra(EXTRA_THEME_EDITOR, themeEditorEnabled)
     }
 
     private lateinit var binding: ActivityItchPageBinding
     private var desktopLayout = true
+    private var themeEditorEnabled = true
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
 
     /** Lets the page's file inputs (for example cover images) pick files from the phone. */
@@ -65,6 +74,10 @@ class ItchPageActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = intent.getStringExtra(EXTRA_TITLE) ?: "itch.io"
         binding.hintText.text = intent.getStringExtra(EXTRA_HINT).orEmpty()
+        themeEditorEnabled = intent.getBooleanExtra(EXTRA_THEME_EDITOR, true)
+        binding.themeEditorButton.visibility = if (themeEditorEnabled) View.VISIBLE else View.GONE
+        binding.themeEditorButton.setOnClickListener { openThemeEditorControl() }
+        binding.themeEditorButton.isEnabled = false
 
         val url = intent.getStringExtra(EXTRA_URL).orEmpty()
         if (!ItchWeb.isItchPage(Uri.parse(url))) {
@@ -138,18 +151,30 @@ class ItchPageActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 loadFailed = false
+                binding.themeEditorButton.isEnabled = false
                 binding.noticeText.visibility = View.GONE
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 binding.addressText.text = url?.substringBefore('?').orEmpty()
                 invalidateOptionsMenu()
+
+                val pageUri = runCatching { Uri.parse(url.orEmpty()) }.getOrNull()
+                val isLoginPage = url?.contains("/login", ignoreCase = true) == true
+                binding.themeEditorButton.isEnabled = themeEditorEnabled &&
+                    !loadFailed && !isLoginPage && pageUri?.let(ItchWeb::isItchPage) == true
+
                 // The login page means the shared session is not signed in. Say so instead of
                 // letting the user wonder why no editor controls appear.
-                if (!loadFailed && url?.contains("/login") == true) {
+                if (!loadFailed && isLoginPage) {
                     showNotice(
                         "Not signed in. Open the Account tab, sign in, then come back and tap Reload."
                     )
+                } else if (themeEditorEnabled && !loadFailed && desktopLayout &&
+                    pageUri?.let(ItchWeb::isItchPage) == true) {
+                    // itch.io hides this control at phone-sized viewport widths. Reveal the real
+                    // control when the signed-in account is allowed to edit this project.
+                    binding.webView.evaluateJavascript(ItchWeb.REVEAL_THEME_EDITOR_SCRIPT, null)
                 }
             }
 
@@ -187,6 +212,28 @@ class ItchPageActivity : AppCompatActivity() {
     private fun showNotice(message: String) {
         binding.noticeText.text = message
         binding.noticeText.visibility = View.VISIBLE
+    }
+
+    /**
+     * Phone-friendly fallback for itch.io's hidden Edit Theme control. It clicks the original
+     * site control, so itch.io still enforces the signed-in account's normal edit permissions.
+     */
+    private fun openThemeEditorControl() {
+        if (!themeEditorEnabled) return
+        binding.themeEditorButton.isEnabled = false
+        binding.webView.evaluateJavascript(ItchWeb.OPEN_THEME_EDITOR_SCRIPT) { result ->
+            binding.themeEditorButton.isEnabled = true
+            when (result?.trim('"')) {
+                "clicked" -> binding.noticeText.visibility = View.GONE
+                "not-found" -> showNotice(
+                    "itch.io did not provide an Edit Theme control on this page. " +
+                        "Open the Account tab, sign in with the project owner account, then reload."
+                )
+                else -> showNotice(
+                    "Could not open the theme editor. Reload the page and try again."
+                )
+            }
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
